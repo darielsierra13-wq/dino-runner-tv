@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DINO RESCUE LEGENDS 2.0</title>
+<style>
+  :root {
+    --gold: #ffd700;
+    --gold-glow: rgba(255, 215, 0, 0.78);
+    --panel: rgba(12, 18, 34, 0.92);
+    --card: rgba(28, 39, 68, 0.92);
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --accent: #38bdf8;
+    --ok: #22c55e;
+    --danger: #ef4444;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #090d16;
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  #app {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #090d16;
+  }
+
+  #gameCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    background: #111;
+  }
+
+  /* Overlay screens */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: clamp(14px, 2.4vw, 34px);
+    background: radial-gradient(circle at top, rgba(30, 41, 82, 0.86), rgba(8, 12, 24, 0.95));
+    z-index: 20;
+    overflow: hidden;
+  }
+  .screen.active { display: flex; }
+
+  .screen-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid rgba(255, 215, 0, 0.35);
+    flex-shrink: 0;
+  }
+
+  .title {
+    font-size: clamp(1.35rem, 2.7vw, 2.3rem);
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: var(--gold);
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.8);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid rgba(255, 215, 0, 0.55);
+    font-weight: 800;
+    font-size: clamp(0.88rem, 1.3vw, 1.15rem);
+    color: #fef08a;
+    white-space: nowrap;
+  }
+
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 6px 18px 6px;
+    scrollbar-width: none;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* TV Remote Focusable Buttons */
+  .tv-btn {
+    appearance: none;
+    border: 3px solid rgba(148, 163, 184, 0.32);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 16px;
+    padding: clamp(12px, 1.4vw, 18px);
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    outline: none;
+    font-family: inherit;
+    position: relative;
+  }
+
+  .tv-btn.focused {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, rgba(66, 48, 10, 0.95), rgba(30, 58, 138, 0.92));
+    box-shadow: 0 0 0 4px rgba(255, 215, 0, 0.32), 0 0 26px var(--gold-glow);
+    transform: scale(1.035);
+    z-index: 4;
+    animation: focusPulse 1.1s infinite alternate ease-in-out;
+  }
+
+  @keyframes focusPulse {
+    from { box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.3), 0 0 18px rgba(255, 215, 0, 0.55); }
+    to   { box-shadow: 0 0 0 5px rgba(255, 215, 0, 0.55), 0 0 32px rgba(255, 215, 0, 0.95); }
+  }
+
+  .tv-btn h3 {
+    font-size: clamp(0.95rem, 1.45vw, 1.25rem);
+    margin-bottom: 4px;
+    color: #fff;
+  }
+  .tv-btn p {
+    font-size: clamp(0.76rem, 1.05vw, 0.95rem);
+    color: var(--muted);
+    line-height: 1.3;
+  }
+
+  .grid {
+    display: grid;
+    gap: clamp(10px, 1.3vw, 16px);
+  }
+  .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+  @media (max-width: 900px) {
+    .cols-4, .cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .cols-2, .cols-3, .cols-4, .cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  /* Main Menu */
+  #screen-menu {
+    background: linear-gradient(120deg, rgba(6, 12, 26, 0.88) 0%, rgba(6, 12, 26, 0.62) 55%, rgba(6, 12, 26, 0.88) 100%);
+  }
+  .menu-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .menu-sub {
+    color: #e2e8f0;
+    font-size: clamp(0.88rem, 1.25vw, 1.1rem);
+  }
+  .menu-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: clamp(0.75rem, 1.05vw, 0.92rem);
+    color: #e2e8f0;
+    flex-shrink: 0;
+  }
+
+  /* Shop Stage */
+  #shop-stage-wrap {
+    width: 100%;
+    height: clamp(120px, 20vh, 175px);
+    border-radius: 18px;
+    border: 2px solid rgba(255, 215, 0, 0.45);
+    overflow: hidden;
+    margin-bottom: 14px;
+    background: #172036;
+    flex-shrink: 0;
+  }
+  #shopCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* HUD during gameplay */
+  #hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(10px, 1.8vw, 22px);
+    z-index: 10;
+  }
+  #hud.active { display: flex; }
+
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hud-pill {
+    background: rgba(9, 14, 28, 0.8);
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-weight: 800;
+    font-size: clamp(0.78rem, 1.2vw, 1.05rem);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hud-pill.gold { border-color: rgba(255, 215, 0, 0.7); color: #fef08a; }
+  .hud-pill.power { border-color: rgba(56, 189, 248, 0.7); color: #bae6fd; }
+
+  .progress-wrap {
+    width: min(46vw, 420px);
+    height: 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.65);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #ffd700);
+    transition: width 0.08s linear;
+  }
+
+  .boss-bar-wrap {
+    align-self: center;
+    width: min(72vw, 680px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .boss-bar-wrap.active { display: flex; }
+  .boss-name {
+    font-weight: 900;
+    font-size: clamp(0.88rem, 1.3vw, 1.2rem);
+    color: #fecaca;
+    text-shadow: 0 2px 8px #000;
+  }
+  .boss-track {
+    width: 100%;
+    height: 20px;
+    border-radius: 999px;
+    background: rgba(20, 0, 0, 0.85);
+    border: 3px solid #f87171;
+    overflow: hidden;
+  }
+  .boss-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #dc2626, #f59e0b);
+    transition: width 0.12s linear;
+  }
+
+  .hud-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: clamp(0.72rem, 1vw, 0.9rem);
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 2px 6px #000;
+  }
+
+  /* Cinematic caption overlay */
+  #cine-hud {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: clamp(16px, 3vw, 40px);
+    pointer-events: none;
+    z-index: 15;
+  }
+  #cine-hud.active { display: flex; }
+  .cine-box {
+    max-width: 980px;
+    margin: 0 auto;
+    width: 100%;
+    background: rgba(8, 13, 28, 0.86);
+    border: 3px solid var(--gold);
+    border-radius: 20px;
+    padding: clamp(14px, 2vw, 24px);
+    box-shadow: 0 12px 38px rgba(0, 0, 0, 0.75);
+  }
+  .cine-speaker {
+    font-weight: 900;
+    color: var(--gold);
+    font-size: clamp(0.95rem, 1.4vw, 1.25rem);
+    margin-bottom: 6px;
+  }
+  .cine-text {
+    font-size: clamp(0.98rem, 1.6vw, 1.38rem);
+    line-height: 1.42;
+    color: #fff;
+  }
+  .cine-hint {
+    margin-top: 8px;
+    font-size: clamp(0.76rem, 1vw, 0.92rem);
+    color: #cbd5e1;
+    text-align: right;
+  }
+
+  /* Toast */
+  #toast {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(15, 23, 42, 0.96);
+    border: 2px solid var(--gold);
+    color: #fef08a;
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: clamp(0.84rem, 1.2vw, 1.05rem);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 60;
+    white-space: nowrap;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Remote tutorial grid */
+  .rt-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: rgba(30, 41, 59, 0.9);
+    border: 2px solid rgba(255, 215, 0, 0.3);
+  }
+  .rt-key {
+    min-width: 145px;
+    text-align: center;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #0f172a;
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    font-weight: 900;
+    font-size: clamp(0.78rem, 1.1vw, 0.96rem);
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    margin-top: 6px;
+  }
+  .tag-ok { background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid #22c55e; }
+  .tag-gold { background: rgba(255, 215, 0, 0.18); color: #fde047; border: 1px solid #ffd700; }
+  .tag-boss { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid #ef4444; }
+  .tag-train { background: rgba(56, 189, 248, 0.22); color: #bae6fd; border: 1px solid #38bdf8; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- GAMEPLAY HUD -->
+  <div id="hud">
+    <div>
+      <div class="hud-top">
+        <div class="hud-group">
+          <div class="hud-pill" id="hud-level">Nivel 1</div>
+          <div class="hud-pill" id="hud-lives">❤️❤️❤️</div>
+          <div class="hud-pill gold" id="hud-money">$0</div>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="hud-progress"></div></div>
+        <div class="hud-group">
+          <div class="hud-pill power" id="hud-power">Poder: -</div>
+          <div class="hud-pill" id="hud-shield" style="display:none;">🛡️</div>
+        </div>
+      </div>
+      <div class="boss-bar-wrap" id="boss-bar-wrap">
+        <div class="boss-name" id="boss-name">JEFE</div>
+        <div class="boss-track"><div class="boss-fill" id="boss-fill"></div></div>
+      </div>
+    </div>
+    <div class="hud-bottom">
+      <div id="hud-mission">Misión: Llega a la meta</div>
+      <div id="hud-controls">▲ Saltar • ▼ Agachar • OK Atacar Jefe • P/SHIFT Poder • ATRÁS Pausa</div>
+    </div>
+  </div>
+
+  <!-- CINEMATIC SUBTITLE HUD -->
+  <div id="cine-hud">
+    <div class="cine-box">
+      <div class="cine-speaker" id="cine-speaker">NARRADOR</div>
+      <div class="cine-text" id="cine-text">...</div>
+      <div class="cine-hint">Pulsa OK / ENTER para continuar • ATRÁS para saltar</div>
+    </div>
+  </div>
+
+  <!-- MAIN MENU -->
+  <div id="screen-menu" class="screen active">
+    <div class="screen-header">
+      <div class="menu-hero">
+        <div class="title">🦖 DINO RESCUE LEGENDS 2.0</div>
+        <div class="menu-sub">Edición TCL Android TV • 39 Niveles • 4 Trenes • Jefes y Rescates</div>
+      </div>
+      <div class="badge" id="menu-money">💰 $0</div>
+    </div>
+    <div class="scroll-area">
+      <div class="grid cols-5" id="menu-grid">
+        <button class="tv-btn" data-action="play"><h3>▶️ JUGAR</h3><p>Empezar desde el nivel 1</p></button>
+        <button class="tv-btn" data-action="continue"><h3>⏩ CONTINUAR</h3><p id="menu-continue-sub">Nivel 1</p></button>
+        <button class="tv-btn" data-action="open-levels"><h3>🗺️ NIVELES</h3><p>39 escenarios únicos</p></button>
+        <button class="tv-btn" data-action="open-chars"><h3>🦕 PERSONAJES</h3><p>7 dinosaurios reales</p></button>
+        <button class="tv-btn" data-action="open-shop"><h3>🏪 TIENDA</h3><p>Comprar poderes (animada)</p></button>
+        <button class="tv-btn" data-action="open-powers"><h3>⚡ PODERES</h3><p>Equipar tu poder activo</p></button>
+        <button class="tv-btn" data-action="open-collection"><h3>🏆 COLECCIÓN</h3><p>Amigos y tesoros</p></button>
+        <button class="tv-btn" data-action="open-missions"><h3>📜 MISIONES</h3><p>Recompensas extra</p></button>
+        <button class="tv-btn" data-action="open-achievements"><h3>🎖️ LOGROS</h3><p>Progreso total</p></button>
+        <button class="tv-btn" data-action="open-settings"><h3>⚙️ CONFIGURACIÓN</h3><p>TV, pantalla, audio</p></button>
+      </div>
+    </div>
+    <div class="menu-footer">
+      <div id="menu-status">Dinosaurio: Rexy • Amigos rescatados: 0/6</div>
+      <div>🎮 Flechas: Mover • OK: Elegir • ATRÁS: Regresar</div>
+    </div>
+  </div>
+
+  <!-- LEVEL SELECT -->
+  <div id="screen-levels" class="screen">
+    <div class="screen-header">
+      <div class="title">🗺️ SELECCIONAR NIVEL (39)</div>
+      <div class="badge" id="levels-money">💰 $0</div>
+    </div>
+    <div class="scroll-area"><div class="grid cols-4" id="levels-grid"></div></div>
+  </div>
+
+  <!-- CHARACTERS SHOP -->
+  <div id="screen-chars" class="screen">
+    <div class="screen-header">
+      <div class="title">🦕 TIENDA DE PERSONAJES</div>
+      <div class="badge" id="chars-money">💰 $0</div>
+    </div>
+    <div class="scroll-area"><div class="grid cols-3" id="chars-grid"></div></div>
+  </div>
+
+  <!-- ANIMATED POWER SHOP -->
+  <div id="screen-shop" class="screen">
+    <div class="screen-header">
+      <div class="title">🏪 TIENDA DE PODERES</div>
+      <div class="badge" id="shop-money">💰 $0</div>
+    </div>
+    <div id="shop-stage-wrap"><canvas id="shopCanvas"></canvas></div>
+    <div class="scroll-area"><div class="grid cols-3" id="shop-grid"></div></div>
+  </div>
+
+  <!-- EQUIP POWERS -->
+  <div id="screen-powers" class="screen">
+    <div class="screen-header">
+      <div class="title">⚡ EQUIPAR PODER (Tecla P / SHIFT / ROJO)</div>
+      <div class="badge" id="powers-money">💰 $0</div>
+    </div>
+    <div class="scroll-area"><div class="grid cols-3" id="powers-grid"></div></div>
+  </div>
+
+  <!-- COLLECTION -->
+  <div id="screen-collection" class="screen">
+    <div class="screen-header">
+      <div class="title">🏆 COLECCIÓN DE AMIGOS Y TESOROS</div>
+      <div class="badge" id="collection-money">💰 $0</div>
+    </div>
+    <div class="scroll-area"><div class="grid cols-3" id="collection-grid"></div></div>
+  </div>
+
+  <!-- MISSIONS -->
+  <div id="screen-missions" class="screen">
+    <div class="screen-header">
+      <div class="title">📜 MISIONES Y RECOMPENSAS</div>
+      <div class="badge" id="missions-money">💰 $0</div>
+    </div>
+    <div class="scroll-area"><div class="grid cols-2" id="missions-grid"></div></div>
+  </div>
+
+  <!-- ACHIEVEMENTS -->
+  <div id="screen-achievements" class="screen">
+    <div class="screen-header">
+      <div class="title">🎖️ LOGROS</div>
+      <div class="badge" id="ach-money">💰 $0</div>
+    </div>
+    <div class="scroll-area"><div class="grid cols-3" id="ach-grid"></div></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="screen-settings" class="screen">
+    <div class="screen-header">
+      <div class="title">⚙️ CONFIGURACIÓN TCL TV</div>
+      <div class="badge">v2.0 OFFLINE</div>
+    </div>
+    <div class="scroll-area"><div class="grid cols-2" id="settings-grid"></div></div>
+  </div>
+
+  <!-- TV REMOTE TUTORIAL -->
+  <div id="screen-tutorial" class="screen">
+    <div class="screen-header">
+      <div class="title">📺 TUTORIAL CONTROL REMOTO TV</div>
+      <div class="badge">TCL Android TV</div>
+    </div>
+    <div class="scroll-area">
+      <div class="grid cols-2">
+        <div class="rt-item"><div class="rt-key">▲ ARRIBA</div><div>Saltar (doble salto con Alado / Leyenda). Doble toque rápido activa poder.</div></div>
+        <div class="rt-item"><div class="rt-key">▼ ABAJO</div><div>Agacharse / Deslizarse bajo aves, señales y túneles.</div></div>
+        <div class="rt-item"><div class="rt-key">◀ ▶ IZQ / DER</div><div>Navegar menús y ajustar carril horizontal durante la carrera.</div></div>
+        <div class="rt-item"><div class="rt-key">OK / ENTER</div><div>Confirmar en menús. En jefes: <b>Atacar al Jefe</b> (NO gasta poder).</div></div>
+        <div class="rt-item"><div class="rt-key">P / E / SHIFT / ROJO</div><div>Activar poder equipado sin gastarlo accidentalmente.</div></div>
+        <div class="rt-item"><div class="rt-key">ATRÁS / ESC / BACK</div><div>Pausar el juego o regresar al menú anterior.</div></div>
+      </div>
+      <div style="margin-top:18px;max-width:340px;">
+        <button class="tv-btn" data-action="back"><h3>↩️ Volver</h3><p>Pulsa OK o ATRÁS para regresar</p></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE SCREEN -->
+  <div id="screen-pause" class="screen">
+    <div class="screen-header">
+      <div class="title">⏸️ PAUSA</div>
+      <div class="badge" id="pause-level">Nivel 1</div>
+    </div>
+    <div class="scroll-area">
+      <div class="grid cols-2" style="max-width:760px;margin:0 auto;">
+        <button class="tv-btn" data-action="resume"><h3>▶️ REANUDAR</h3><p>Seguir jugando</p></button>
+        <button class="tv-btn" data-action="restart-level"><h3>🔄 REINICIAR NIVEL</h3><p>Empezar este nivel de nuevo</p></button>
+        <button class="tv-btn" data-action="open-powers"><h3>⚡ EQUIPAR PODER</h3><p>Cambiar poder antes de seguir</p></button>
+        <button class="tv-btn" data-action="open-shop"><h3>🏪 TIENDA</h3><p>Comprar poderes</p></button>
+        <button class="tv-btn" data-action="open-tutorial"><h3>📺 CONTROLES TV</h3><p>Ver tutorial</p></button>
+        <button class="tv-btn" data-action="quit-menu"><h3>🏠 MENÚ PRINCIPAL</h3><p>Guardar y salir al menú</p></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL COMPLETE / GAME OVER -->
+  <div id="screen-result" class="screen">
+    <div class="screen-header">
+      <div class="title" id="result-title">🎉 ¡NIVEL COMPLETADO!</div>
+      <div class="badge" id="result-money">💰 $0</div>
+    </div>
+    <div class="scroll-area">
+      <div class="cine-box" style="margin-bottom:20px;">
+        <div class="cine-speaker" id="result-sub">RESUMEN</div>
+        <div class="cine-text" id="result-desc">...</div>
+      </div>
+      <div class="grid cols-3" id="result-buttons" style="max-width:900px;margin:0 auto;"></div>
+    </div>
+  </div>
+
+  <div id="toast">Mensaje</div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. UTILITIES & CANVAS SETUP (100vw x 100vh Virtual 1280x720 Projection)
+  ========================================================================= */
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const shopCanvas = $('shopCanvas');
+  const sctx = shopCanvas.getContext('2d');
+
+  const W = 1280;
+  const H = 720;
+  const GROUND_Y = 585;
+  const MAX_PARTICLES = 90;
+
+  function resizeCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    const sw = shopCanvas.parentElement ? shopCanvas.parentElement.clientWidth : 800;
+    const sh = shopCanvas.parentElement ? shopCanvas.parentElement.clientHeight : 160;
+    if (sw > 0 && sh > 0) {
+      shopCanvas.width = Math.floor(sw * dpr);
+      shopCanvas.height = Math.floor(sh * dpr);
+    }
+  }
+  window.addEventListener('resize', resizeCanvases);
+  resizeCanvases();
+
+  function formatMoney(n) {
+    return '$' + Math.floor(n).toLocaleString('es-ES');
+  }
+
+  let toastTimer = 0;
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  /* =========================================================================
+     2. DATA: CHARACTERS, POWERS, FRIENDS, 39 LEVELS, MISSIONS, ACHIEVEMENTS
+  ========================================================================= */
+  const CHARACTERS = [
+    { id: 'rexy', name: 'Rexy Clásico', price: 0, speed: 1.0, jump: 1.0, color: '#22c55e', accent: '#15803d', style: 'trex', perk: 'Equilibrado y valiente' },
+    { id: 'velox', name: 'Velox Turbo', price: 5000, speed: 1.16, jump: 1.02, color: '#f97316', accent: '#c2410c', style: 'raptor', perk: '+16% velocidad' },
+    { id: 'tri', name: 'Trito Titán', price: 25000, speed: 0.98, jump: 0.98, color: '#3b82f6', accent: '#1d4ed8', style: 'trike', perk: '+1 vida máxima extra' },
+    { id: 'ptero', name: 'Aero Alado', price: 120000, speed: 1.08, jump: 1.12, color: '#a855f7', accent: '#7e22ce', style: 'ptero', perk: 'Doble salto aéreo' },
+    { id: 'pyro', name: 'Pyro Volcán', price: 650000, speed: 1.14, jump: 1.08, color: '#ef4444', accent: '#991b1b', style: 'spino', perk: '+25% monedas en cada nivel' },
+    { id: 'cyber', name: 'Ciber Rex X', price: 2500000, speed: 1.22, jump: 1.12, color: '#06b6d4', accent: '#0e7490', style: 'cyber', perk: 'Escudo inicial gratis' },
+    { id: 'legend', name: 'Dino Leyenda Suprema', price: 10000000, speed: 1.32, jump: 1.2, color: '#ffd700', accent: '#b45309', style: 'legend', perk: 'Doble salto, +50% dinero, escudo y aura dorada' }
+  ];
+
+  const POWERS = [
+    { id: 'shield', name: 'Escudo Protector', icon: '🛡️', price: 150, dur: 12, desc: 'Bloquea 1 golpe directo.' },
+    { id: 'superjump', name: 'Super Salto', icon: '🦘', price: 180, dur: 14, desc: '+25% de altura de salto.' },
+    { id: 'speed', name: 'Velocidad Extrema', icon: '⚡', price: 250, dur: 8, desc: 'Corre veloz e invulnerable.' },
+    { id: 'magnet', name: 'Imán de Monedas', icon: '🧲', price: 220, dur: 15, desc: 'Atrae monedas y tesoros cercanos.' },
+    { id: 'double', name: 'Doble Recompensa', icon: '2️⃣', price: 300, dur: 18, desc: 'Duplica el valor del dinero.' },
+    { id: 'protect', name: 'Protección Total', icon: '✨', price: 350, dur: 9, desc: 'Atraviesa obstáculos sin daño.' },
+    { id: 'destroy', name: 'Destruye Todo', icon: '💥', price: 420, dur: 9, desc: 'Pulveriza obstáculos al tocarlos.' },
+    { id: 'heal', name: 'Recuperar Vida', icon: '❤️', price: 260, dur: 1, desc: 'Recupera +1 corazón al instante.' },
+    { id: 'multi', name: 'Multiplicador x3', icon: '💎', price: 600, dur: 14, desc: 'Triplica las monedas obtenidas.' }
+  ];
+
+  const FRIENDS = [
+    { id: 'roky', name: 'Roky Rompe-Rocas', icon: '🪨', perk: 'Destruye un obstáculo cada 12s' },
+    { id: 'moni', name: 'Moni Dorado', icon: '🪙', perk: '+20% monedas en cada nivel' },
+    { id: 'escudi', name: 'Escudi Guardián', icon: '🛡️', perk: 'Comienzas con 1 escudo activo' },
+    { id: 'brilli', name: 'Brilli Buscador', icon: '💎', perk: 'Más probabilidad de oro y diamantes' },
+    { id: 'furia', name: 'Furia Valiente', icon: '🔥', perk: 'Doble daño contra todos los jefes' },
+    { id: 'rayo', name: 'Rayo Mejor Amigo', icon: '⚡', perk: '+1 vida máxima y velocidad extra' }
+  ];
+
+  const LEVELS = [
+    { id: 1, name: 'Bosque de los Comienzos', type: 'run', theme: 'forest', sky: ['#38bdf8','#bae6fd'], mtn: '#166534', gnd: '#4d7c0f', top: '#84cc16', weather: 'leaves', len: 3200, speed: 340 },
+    { id: 2, name: 'Sendero de las Hojas', type: 'run', theme: 'forest', sky: ['#0ea5e9','#fef08a'], mtn: '#15803d', gnd: '#3f6212', top: '#a3e635', weather: 'leaves', len: 3400, speed: 355 },
+    { id: 3, name: 'Fortaleza del Guardián Rocoso', type: 'boss', theme: 'castle', sky: ['#475569','#94a3b8'], mtn: '#334155', gnd: '#1e293b', top: '#64748b', weather: 'dust', len: 3800, speed: 365, bossName: 'Gólem Rocoso', bossHp: 8, rescueFriend: 'roky' },
+    { id: 4, name: 'Desierto Peligroso', type: 'run', theme: 'desert', sky: ['#f59e0b','#fef08a'], mtn: '#b45309', gnd: '#d97706', top: '#fcd34d', weather: 'sand', len: 3600, speed: 375 },
+    { id: 5, name: 'Dunas Ardientes', type: 'run', theme: 'desert', sky: ['#ea580c','#fdba74'], mtn: '#9a3412', gnd: '#b45309', top: '#fbbf24', weather: 'sand', len: 3800, speed: 385 },
+    { id: 6, name: 'El Tren de la Perdición', type: 'train', theme: 'train', sky: ['#1e293b','#64748b'], mtn: '#0f172a', gnd: '#334155', top: '#94a3b8', weather: 'sparks', len: 4200, speed: 410 },
+    { id: 7, name: 'Montañas Congeladas', type: 'run', theme: 'snow', sky: ['#38bdf8','#e0f2fe'], mtn: '#64748b', gnd: '#cbd5e1', top: '#f8fafc', weather: 'snow', len: 3900, speed: 395 },
+    { id: 8, name: 'Ventisca del Norte', type: 'run', theme: 'snow', sky: ['#0284c7','#bae6fd'], mtn: '#475569', gnd: '#94a3b8', top: '#ffffff', weather: 'snow', len: 4000, speed: 405 },
+    { id: 9, name: 'Ciudad Abandonada', type: 'boss', theme: 'city', sky: ['#312e81','#6366f1'], mtn: '#1e1b4b', gnd: '#334155', top: '#64748b', weather: 'dust', len: 4100, speed: 410, bossName: 'Titán de Acero', bossHp: 10, rescueFriend: 'moni' },
+    { id: 10, name: 'Bosque Oscuro', type: 'run', theme: 'darkwood', sky: ['#0f172a','#312e81'], mtn: '#020617', gnd: '#1e293b', top: '#4338ca', weather: 'fireflies', len: 4100, speed: 415 },
+    { id: 11, name: 'Volcán Activo', type: 'run', theme: 'volcano', sky: ['#7f1d1d','#ea580c'], mtn: '#450a0a', gnd: '#292524', top: '#ef4444', weather: 'embers', len: 4200, speed: 425 },
+    { id: 12, name: 'La Fábrica de Monstruos', type: 'boss', theme: 'factory', sky: ['#1f2937','#4b5563'], mtn: '#111827', gnd: '#374151', top: '#f59e0b', weather: 'sparks', len: 4300, speed: 430, bossName: 'Mecha-Triturador', bossHp: 11, rescueFriend: 'escudi' },
+    { id: 13, name: 'Túneles Secretos', type: 'run', theme: 'cave', sky: ['#0f172a','#1e293b'], mtn: '#020617', gnd: '#334155', top: '#38bdf8', weather: 'dust', len: 4300, speed: 435 },
+    { id: 14, name: 'Pantano Venenoso', type: 'run', theme: 'swamp', sky: ['#14532d','#4d7c0f'], mtn: '#052e16', gnd: '#1a2e05', top: '#84cc16', weather: 'fireflies', len: 4300, speed: 440 },
+    { id: 15, name: 'Reino de las Máquinas', type: 'boss', theme: 'mech', sky: ['#0c4a6e','#0284c7'], mtn: '#082f49', gnd: '#1e293b', top: '#38bdf8', weather: 'sparks', len: 4500, speed: 445, bossName: 'Dron Soberano', bossHp: 12, rescueFriend: 'brilli' },
+    { id: 16, name: 'Desierto de Cristal', type: 'run', theme: 'crystal', sky: ['#581c87','#c084fc'], mtn: '#3b0764', gnd: '#6b21a8', top: '#f0abfc', weather: 'fireflies', len: 4500, speed: 455 },
+    { id: 17, name: 'El Ferrocarril Enemigo', type: 'train', theme: 'train', sky: ['#312e81','#f43f5e'], mtn: '#1e1b4b', gnd: '#1f2937', top: '#fda4af', weather: 'sparks', len: 4800, speed: 470 },
+    { id: 18, name: 'Montañas Eléctricas', type: 'boss', theme: 'electric', sky: ['#172554','#2563eb'], mtn: '#0f172a', gnd: '#1e3a8a', top: '#fde047', weather: 'sparks', len: 4600, speed: 465, bossName: 'Rayo Coloso', bossHp: 13, rescueFriend: 'furia' },
+    { id: 19, name: 'La Prisión Oscura', type: 'run', theme: 'prison', sky: ['#18181b','#3f3f46'], mtn: '#09090b', gnd: '#27272a', top: '#a1a1aa', weather: 'dust', len: 4600, speed: 470 },
+    { id: 20, name: 'La Ciudad Destruida', type: 'run', theme: 'ruincity', sky: ['#451a03','#b45309'], mtn: '#292524', gnd: '#44403c', top: '#fb923c', weather: 'embers', len: 4700, speed: 475 },
+    { id: 21, name: 'El Castillo de los Gigantes', type: 'run', theme: 'castle', sky: ['#1e1b4b','#4c1d95'], mtn: '#0f0a2b', gnd: '#2e1065', top: '#c4b5fd', weather: 'dust', len: 4800, speed: 480 },
+    { id: 22, name: 'La Fortaleza del Guardián Real', type: 'boss', theme: 'final', sky: ['#1e1b4b','#c026d3'], mtn: '#0f0a2b', gnd: '#1e293b', top: '#f472b6', weather: 'fireflies', len: 5200, speed: 490, bossName: 'Guardián Real Alfa', bossHp: 14, rescueEnding: false },
+    { id: 23, name: 'Base Exterior Norte', type: 'run', theme: 'base', sky: ['#0f172a','#334155'], mtn: '#020617', gnd: '#1e293b', top: '#94a3b8', weather: 'sparks', len: 4900, speed: 495 },
+    { id: 24, name: 'Laboratorio Secreto', type: 'run', theme: 'lab', sky: ['#064e3b','#10b981'], mtn: '#022c22', gnd: '#065f46', top: '#6ee7b7', weather: 'fireflies', len: 4900, speed: 500 },
+    { id: 25, name: 'Expreso de Acero', type: 'train', theme: 'train', sky: ['#0f172a','#0284c7'], mtn: '#020617', gnd: '#1e293b', top: '#38bdf8', weather: 'sparks', len: 5200, speed: 515 },
+    { id: 26, name: 'Cañón de Fuego', type: 'run', theme: 'volcano', sky: ['#7c2d12','#f97316'], mtn: '#431407', gnd: '#292524', top: '#fdba74', weather: 'embers', len: 5000, speed: 510 },
+    { id: 27, name: 'Puente de las Sombras', type: 'boss', theme: 'darkwood', sky: ['#18181b','#4c1d95'], mtn: '#09090b', gnd: '#1e1b4b', top: '#a78bfa', weather: 'fireflies', len: 5100, speed: 515, bossName: 'Señor Umbrío', bossHp: 15, rescueFriend: 'rayo' },
+    { id: 28, name: 'Cueva de Diamante', type: 'run', theme: 'crystal', sky: ['#1e3a8a','#06b6d4'], mtn: '#0f172a', gnd: '#164e63', top: '#67e8f9', weather: 'fireflies', len: 5100, speed: 520 },
+    { id: 29, name: 'Desierto Nocturno', type: 'run', theme: 'desert', sky: ['#0f172a','#b45309'], mtn: '#020617', gnd: '#78350f', top: '#fbbf24', weather: 'sand', len: 5200, speed: 525 },
+    { id: 30, name: 'Reactor Central', type: 'boss', theme: 'electric', sky: ['#083344','#0891b2'], mtn: '#042f2e', gnd: '#155e75', top: '#fde047', weather: 'sparks', len: 5200, speed: 530, bossName: 'Núcleo Voltaico', bossHp: 16 },
+    { id: 31, name: 'Glaciar Prohibido', type: 'run', theme: 'snow', sky: ['#1e3a8a','#93c5fd'], mtn: '#172554', gnd: '#cbd5e1', top: '#ffffff', weather: 'snow', len: 5200, speed: 535 },
+    { id: 32, name: 'Tren Fantasma Final', type: 'train', theme: 'train', sky: ['#1e1b4b','#7e22ce'], mtn: '#0a0014', gnd: '#1f2937', top: '#e879f9', weather: 'sparks', len: 5500, speed: 550 },
+    { id: 33, name: 'Sector de Guardias', type: 'run', theme: 'base', sky: ['#3f1d2e','#9f1239'], mtn: '#1f0b15', gnd: '#27272a', top: '#fb7185', weather: 'embers', len: 5300, speed: 545 },
+    { id: 34, name: 'Fábrica de Titanes', type: 'run', theme: 'factory', sky: ['#1c1917','#78716c'], mtn: '#0c0a09', gnd: '#292524', top: '#f59e0b', weather: 'sparks', len: 5300, speed: 550 },
+    { id: 35, name: 'Pasillo de Láseres', type: 'run', theme: 'lab', sky: ['#020617','#0f766e'], mtn: '#042f2e', gnd: '#134e4a', top: '#2dd4bf', weather: 'sparks', len: 5400, speed: 555 },
+    { id: 36, name: 'Torre de la Tempestad', type: 'boss', theme: 'electric', sky: ['#1e1b4b','#4338ca'], mtn: '#020617', gnd: '#1e293b', top: '#facc15', weather: 'sparks', len: 5400, speed: 560, bossName: 'Tempestad Suprema', bossHp: 18 },
+    { id: 37, name: 'Cámara del Tesoro', type: 'run', theme: 'crystal', sky: ['#422006','#ca8a04'], mtn: '#1c1917', gnd: '#713f12', top: '#fde047', weather: 'fireflies', len: 5500, speed: 565 },
+    { id: 38, name: 'Puertas del Emperador', type: 'run', theme: 'final', sky: ['#3b0764','#be123c'], mtn: '#0a0014', gnd: '#1e1b4b', top: '#fb7185', weather: 'embers', len: 5600, speed: 570 },
+    { id: 39, name: 'El Trono del Emperador Oscuro', type: 'final', theme: 'final', sky: ['#1e0038','#b91c1c'], mtn: '#0a0014', gnd: '#111827', top: '#ffd700', weather: 'embers', len: 6000, speed: 580, bossName: 'Emperador Oscuro', bossHp: 20, rescueEnding: true }
+  ];
+
+  const BIOME_OBSTACLES = {
+    forest:   ['rock', 'fallen_tree', 'bird', 'barrel', 'surprise'],
+    desert:   ['rock', 'spikes', 'bird', 'barrel', 'surprise'],
+    snow:     ['rock', 'spikes', 'broken_bridge', 'bird', 'moving'],
+    city:     ['crate', 'barrier', 'vehicle', 'door', 'barrel'],
+    train:    ['crate', 'barrier', 'enemy_train', 'tunnel', 'broken_bridge', 'signal', 'chest'],
+    darkwood: ['fallen_tree', 'spikes', 'bird', 'surprise', 'moving'],
+    volcano:  ['rock', 'spikes', 'barrel', 'broken_bridge', 'moving'],
+    factory:  ['crate', 'barrier', 'door', 'vehicle', 'moving'],
+    cave:     ['rock', 'spikes', 'broken_bridge', 'surprise', 'bird'],
+    swamp:    ['fallen_tree', 'spikes', 'bird', 'barrel', 'surprise'],
+    mech:     ['barrier', 'door', 'vehicle', 'moving', 'spikes'],
+    crystal:  ['rock', 'spikes', 'bird', 'moving', 'surprise'],
+    electric: ['barrier', 'spikes', 'moving', 'door', 'bird'],
+    prison:   ['crate', 'barrier', 'door', 'vehicle', 'spikes'],
+    ruincity: ['crate', 'broken_bridge', 'vehicle', 'barrel', 'bird'],
+    castle:   ['rock', 'spikes', 'door', 'barrel', 'moving'],
+    base:     ['barrier', 'door', 'vehicle', 'moving', 'spikes'],
+    lab:      ['door', 'barrier', 'moving', 'surprise', 'spikes'],
+    final:    ['spikes', 'door', 'vehicle', 'moving', 'surprise', 'barrier']
+  };
+
+  const MISSIONS = [
+    { id: 'm_coins50', title: 'Coleccionista', desc: 'Recoge 50 monedas', reward: 1500, check: s => s.stats.coins >= 50 },
+    { id: 'm_gold1', title: 'Fiebre del Oro', desc: 'Encuentra un lingote de oro', reward: 3000, check: s => s.stats.gold >= 1 },
+    { id: 'm_dia1', title: 'Cazador de Diamantes', desc: 'Encuentra un diamante', reward: 12000, check: s => s.stats.diamonds >= 1 },
+    { id: 'm_boss1', title: 'Cazajefes', desc: 'Derrota a tu primer jefe', reward: 5000, check: s => s.stats.bosses >= 1 },
+    { id: 'm_train1', title: 'Pasajero Valiente', desc: 'Completa un nivel de tren', reward: 4000, check: s => s.stats.trains >= 1 },
+    { id: 'm_power3', title: 'Maestro de Poderes', desc: 'Usa 3 poderes en partida', reward: 2500, check: s => s.stats.powersUsed >= 3 },
+    { id: 'm_nodmg', title: 'Intocable', desc: 'Termina un nivel sin daño', reward: 6000, check: s => s.stats.noDamage >= 1 },
+    { id: 'm_friends3', title: 'Equipo Unido', desc: 'Rescata a 3 amigos', reward: 15000, check: s => s.rescuedFriends.length >= 3 }
+  ];
+
+  const ACHIEVEMENTS = [
+    { id: 'a_lv5', name: 'Explorador', desc: 'Alcanza el nivel 5', check: s => s.maxLevel >= 5 },
+    { id: 'a_lv22', name: 'Guardián Caído', desc: 'Supera el nivel 22', check: s => s.maxLevel >= 23 },
+    { id: 'a_lv39', name: 'Leyenda del Rescate', desc: 'Vence al Emperador Oscuro', check: s => s.finishedGame },
+    { id: 'a_rich', name: 'Millonario Dino', desc: 'Reúne $100.000', check: s => s.money >= 100000 },
+    { id: 'a_chars', name: 'Escuadrón Dino', desc: 'Compra 3 personajes', check: s => s.unlockedChars.length >= 3 },
+    { id: 'a_friends', name: 'Todos Reunidos', desc: 'Rescata a los 6 amigos', check: s => s.rescuedFriends.length >= 6 }
+  ];
+
+  const INTRO_SCENES = [
+    { speaker: 'NARRADOR', text: 'En el Valle Verde vivían felices Rexy, su novia Lila, su familia y su mejor amigo Rayo.', bg: ['#38bdf8', '#86efac'], mode: 'peace' },
+    { speaker: 'REXY', text: '¡Qué día tan hermoso! Nada puede arruinar nuestra tranquilidad...', bg: ['#0ea5e9', '#fde047'], mode: 'peace' },
+    { speaker: 'EMPERADOR OSCURO', text: '¡JAJAJA! ¡Guardias, captúrenlos a todos y llévenlos a la Base Secreta!', bg: ['#1e1b4b', '#991b1b'], mode: 'kidnap' },
+    { speaker: 'LILA', text: '¡Rexy, ayúdanos! ¡Nos llevan muy lejos!', bg: ['#312e81', '#be123c'], mode: 'kidnap' },
+    { speaker: 'REXY', text: '¡No se preocupen! Correré por 39 mundos, trenes y fortalezas hasta rescatarlos a todos.', bg: ['#1e293b', '#f59e0b'], mode: 'chase' }
+  ];
+
+  const ENDING_SCENES = [
+    { speaker: 'EMPERADOR OSCURO', text: '¡Imposible! ¡He sido derrotado por un pequeño dinosaurio!', bg: ['#1e0038', '#991b1b'], mode: 'bossdown' },
+    { speaker: 'LILA', text: '¡REXY! ¡Lo lograste! ¡Nos salvaste a todos!', bg: ['#38bdf8', '#fef08a'], mode: 'reunion' },
+    { speaker: 'RAYO', text: '¡Sabía que jamás te rendirías, amigo!', bg: ['#0ea5e9', '#86efac'], mode: 'reunion' },
+    { speaker: 'CRÉDITOS FINALES', text: 'DINO RESCUE LEGENDS 2.0 • ¡Gracias por jugar! Puedes seguir jugando para desbloquear al Dino Leyenda Suprema.', bg: ['#1e1b4b', '#ffd700'], mode: 'reunion' }
+  ];
+
+  /* =========================================================================
+     3. SAVE SYSTEM (localStorage with Automatic v1 -> v2 Migration)
+  ========================================================================= */
+  const SAVE_KEY_V1 = 'dino_rescue_legends_save_v1';
+  const SAVE_KEY_V2 = 'dino_rescue_legends_save_v2';
+
+  const defaultSave = () => ({
+    version: 2,
+    maxLevel: 1,
+    money: 0,
+    unlockedChars: ['rexy'],
+    selectedChar: 'rexy',
+    powersOwned: { shield: 1, heal: 1 },
+    equippedPower: 'shield',
+    rescuedFriends: [],
+    claimedMissions: [],
+    finishedGame: false,
+    stats: { coins: 0, gold: 0, diamonds: 0, bosses: 0, trains: 0, noDamage: 0, powersUsed: 0 },
+    audio: { musicVol: 0.4, sfxVol: 0.65, muted: false },
+    seenIntro: false
+  });
+
+  function loadSave() {
+    try {
+      const r2 = localStorage.getItem(SAVE_KEY_V2);
+      if (r2) {
+        const p = JSON.parse(r2);
+        return { ...defaultSave(), ...p, stats: { ...defaultSave().stats, ...(p.stats || {}) }, audio: { ...defaultSave().audio, ...(p.audio || {}) } };
+      }
+      const r1 = localStorage.getItem(SAVE_KEY_V1);
+      if (r1) {
+        const p = JSON.parse(r1);
+        const migrated = { ...defaultSave(), ...p, version: 2, stats: { ...defaultSave().stats, ...(p.stats || {}) }, audio: { ...defaultSave().audio, ...(p.audio || {}) } };
+        localStorage.setItem(SAVE_KEY_V2, JSON.stringify(migrated));
+        return migrated;
+      }
+    } catch {}
+    return defaultSave();
+  }
+
+  let save = loadSave();
+  function persistSave() {
+    try { localStorage.setItem(SAVE_KEY_V2, JSON.stringify(save)); } catch {}
+    updateMoneyBadges();
+  }
+
+  /* =========================================================================
+     4. PROCEDURAL AUDIO (Web Audio API - Zero External Files)
+  ========================================================================= */
+  const AudioSys = {
+    ctx: null,
+    timer: null,
+    noteIdx: 0,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (!this.timer) {
+        const melody = [261.6, 329.6, 392.0, 523.2, 392.0, 329.6, 293.6, 392.0];
+        this.timer = setInterval(() => {
+          if (save.audio.muted || document.hidden || !this.ctx || appState === 'pause') return;
+          const vol = save.audio.musicVol * 0.06;
+          if (vol <= 0.001) return;
+          this.tone(melody[this.noteIdx % melody.length], 0.16, 'triangle', vol);
+          this.noteIdx++;
+        }, 380);
+      }
+    },
+    tone(freq, dur, type, vol) {
+      if (!this.ctx || save.audio.muted) return;
+      try {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type || 'sine';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, this.ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+        o.connect(g);
+        g.connect(this.ctx.destination);
+        o.start();
+        o.stop(this.ctx.currentTime + dur);
+      } catch {}
+    },
+    sfx(kind) {
+      if (!this.ctx || save.audio.muted) return;
+      const v = save.audio.sfxVol * 0.18;
+      if (kind === 'jump') { this.tone(360, 0.1, 'square', v * 0.7); setTimeout(() => this.tone(540, 0.12, 'square', v * 0.6), 45); }
+      else if (kind === 'duck') this.tone(180, 0.08, 'triangle', v);
+      else if (kind === 'coin') { this.tone(880, 0.07, 'sine', v); setTimeout(() => this.tone(1174, 0.1, 'sine', v), 45); }
+      else if (kind === 'diamond') { this.tone(987, 0.08, 'triangle', v); setTimeout(() => this.tone(1318, 0.1, 'triangle', v), 60); setTimeout(() => this.tone(1568, 0.16, 'triangle', v), 120); }
+      else if (kind === 'buy') { this.tone(523, 0.08, 'sine', v); setTimeout(() => this.tone(659, 0.08, 'sine', v), 70); setTimeout(() => this.tone(784, 0.15, 'sine', v), 140); }
+      else if (kind === 'hit') this.tone(140, 0.22, 'sawtooth', v * 1.1);
+      else if (kind === 'boom') this.tone(95, 0.24, 'sawtooth', v * 1.2);
+      else if (kind === 'attack') this.tone(620, 0.09, 'sawtooth', v * 0.8);
+      else if (kind === 'select') this.tone(660, 0.06, 'sine', v * 0.7);
+      else if (kind === 'move') this.tone(420, 0.04, 'sine', v * 0.4);
+      else if (kind === 'error') this.tone(180, 0.15, 'square', v * 0.8);
+      else if (kind === 'win') { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.16, 'triangle', v), i * 90)); }
+    }
+  };
+
+  /* =========================================================================
+     5. STATE, NAVIGATION & TV REMOTE FOCUS ENGINE
+  ========================================================================= */
+  let appState = 'menu'; // menu | intro | ending | playing | pause | levels | chars | shop | powers | collection | missions | achievements | settings | tutorial | result
+  let navHistory = [];
+  let focusEls = [];
+  let focusIndex = 0;
+  let lastUpTapTime = 0;
+  let shopAnim = { x: -40, targetX: 220, cheer: 0, frame: 0 };
+  let cine = { list: INTRO_SCENES, step: 0, timer: 0, mode: 'intro' };
+  let currentLevelIdx = 0;
+  let G = null;
+  let particles = [];
+
+  function spawnParticles(x, y, color, count, speed) {
+    for (let i = 0; i < count; i++) {
+      if (particles.length >= MAX_PARTICLES) particles.shift();
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.35 + Math.random() * 0.75) * (speed || 160);
+      particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 40, life: 0.45 + Math.random() * 0.35, maxLife: 0.8, r: 3 + Math.random() * 4, color });
+    }
+  }
+
+  function updateMoneyBadges() {
+    const m = '💰 ' + formatMoney(save.money);
+    ['menu-money','levels-money','chars-money','shop-money','powers-money','collection-money','missions-money','ach-money','result-money'].forEach(id => {
+      const el = $(id); if (el) el.textContent = m;
+    });
+    const ch = CHARACTERS.find(c => c.id === save.selectedChar) || CHARACTERS[0];
+    $('menu-continue-sub').textContent = 'Nivel ' + save.maxLevel;
+    $('menu-status').textContent = `Dinosaurio: ${ch.name} • Amigos rescatados: ${save.rescuedFriends.length}/6`;
+  }
+
+  function setScreen(name, pushHistory = false) {
+    if (pushHistory && appState !== name && appState !== 'playing' && appState !== 'intro' && appState !== 'ending') {
+      navHistory.push(appState);
+    }
+    appState = name;
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    $('hud').classList.toggle('active', name === 'playing');
+    $('cine-hud').classList.toggle('active', name === 'intro' || name === 'ending');
+
+    const el = $('screen-' + name);
+    if (el) el.classList.add('active');
+
+    if (name === 'levels') renderLevels();
+    else if (name === 'chars') renderChars();
+    else if (name === 'shop') { shopAnim = { x: -40, targetX: 220, cheer: 0, frame: 0 }; renderShop(); }
+    else if (name === 'powers') renderPowers();
+    else if (name === 'collection') renderCollection();
+    else if (name === 'missions') renderMissions();
+    else if (name === 'achievements') renderAchievements();
+    else if (name === 'settings') renderSettings();
+    else if (name === 'pause' && G) $('pause-level').textContent = `Nivel ${G.level.id}: ${G.level.name}`;
+
+    updateMoneyBadges();
+    refreshFocusables();
+  }
+
+  function refreshFocusables() {
+    const active = document.querySelector('.screen.active');
+    focusEls = active ? Array.from(active.querySelectorAll('.tv-btn')) : [];
+    focusIndex = Math.min(focusIndex, Math.max(0, focusEls.length - 1));
+    updateFocusVisual();
+  }
+
+  function updateFocusVisual() {
+    focusEls.forEach((b, i) => {
+      const on = i === focusIndex;
+      b.classList.toggle('focused', on);
+      if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+  }
+
+  function handleBackKey() {
+    if (appState === 'intro') { save.seenIntro = true; persistSave(); setScreen('menu'); return; }
+    if (appState === 'ending') { setScreen('menu'); return; }
+    if (appState === 'playing') { setScreen('pause'); AudioSys.sfx('select'); return; }
+    if (appState === 'pause') { setScreen('playing'); AudioSys.sfx('select'); return; }
+    if (appState === 'menu') { showToast('Pulsa OK en JUGAR para comenzar'); return; }
+    const prev = navHistory.pop() || 'menu';
+    setScreen(prev, false);
+    AudioSys.sfx('select');
+  }
+
+  /* =========================================================================
+     6. RENDER MENUS, SHOPS & SCREENS
+  ========================================================================= */
+  function renderLevels() {
+    const grid = $('levels-grid');
+    grid.innerHTML = LEVELS.map((lv, i) => {
+      const locked = lv.id > save.maxLevel;
+      const badge = lv.type === 'train' ? '<span class="tag tag-train">🚂 TREN</span>'
+                  : (lv.type === 'boss' || lv.type === 'final') ? `<span class="tag tag-boss">👹 JEFE${lv.id === 39 ? ' FINAL' : ''}</span>`
+                  : `<span class="tag tag-ok">🏃 ${lv.theme.toUpperCase()}</span>`;
+      return `<button class="tv-btn" data-action="start-level" data-idx="${i}" style="opacity:${locked ? 0.52 : 1};">
+        <h3>${locked ? '🔒 ' : ''}${lv.id}. ${lv.name}</h3>
+        <p>${locked ? 'Supera el nivel anterior' : 'Velocidad: ' + lv.speed}</p>
+        ${badge}
+      </button>`;
+    }).join('');
+  }
+
+  function renderChars() {
+    const grid = $('chars-grid');
+    grid.innerHTML = CHARACTERS.map(ch => {
+      const owned = save.unlockedChars.includes(ch.id);
+      const eq = save.selectedChar === ch.id;
+      return `<button class="tv-btn" data-action="buy-char" data-id="${ch.id}">
+        <h3 style="color:${ch.color};">🦕 ${ch.name}</h3>
+        <p>${ch.perk}</p>
+        <p>Velocidad: ${Math.round(ch.speed * 100)}% • Salto: ${Math.round(ch.jump * 100)}%</p>
+        <span class="tag ${eq ? 'tag-ok' : 'tag-gold'}">${eq ? 'EQUIPADO' : owned ? 'PULSA OK PARA EQUIPAR' : formatMoney(ch.price)}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function renderShop() {
+    const grid = $('shop-grid');
+    grid.innerHTML = POWERS.map(p => {
+      const own = save.powersOwned[p.id] || 0;
+      return `<button class="tv-btn" data-action="buy-power" data-id="${p.id}">
+        <h3>${p.icon} ${p.name}</h3>
+        <p>${p.desc}</p>
+        <p>Duración: ${p.dur}s • Tienes: <b>${own}</b></p>
+        <span class="tag tag-gold">COMPRAR: ${formatMoney(p.price)}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function renderPowers() {
+    const grid = $('powers-grid');
+    grid.innerHTML = POWERS.map(p => {
+      const own = save.powersOwned[p.id] || 0;
+      const eq = save.equippedPower === p.id;
+      return `<button class="tv-btn" data-action="equip-power" data-id="${p.id}" style="opacity:${own > 0 ? 1 : 0.55};">
+        <h3>${p.icon} ${p.name}</h3>
+        <p>${p.desc}</p>
+        <span class="tag ${eq ? 'tag-ok' : 'tag-gold'}">${eq ? 'EQUIPADO' : 'Cargas: ' + own}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function renderCollection() {
+    const grid = $('collection-grid');
+    grid.innerHTML = FRIENDS.map(f => {
+      const ok = save.rescuedFriends.includes(f.id);
+      return `<button class="tv-btn" data-action="noop" style="opacity:${ok ? 1 : 0.5};">
+        <h3>${ok ? f.icon : '🔒'} ${f.name}</h3>
+        <p>${ok ? f.perk : 'Rescátalo venciendo a su jefe'}</p>
+        <span class="tag ${ok ? 'tag-ok' : 'tag-boss'}">${ok ? 'RESCATADO' : 'PRISIONERO'}</span>
+      </button>`;
+    }).join('') + `
+      <button class="tv-btn" data-action="noop"><h3>🪙 Monedas</h3><p>Pequeña $5 • Mediana $10 • Grande $20 • Especial $50</p><span class="tag tag-gold">Obtenidas: ${save.stats.coins}</span></button>
+      <button class="tv-btn" data-action="noop"><h3>🥇 Lingotes</h3><p>Medio $500 • Completo $2.000</p><span class="tag tag-gold">Obtenidos: ${save.stats.gold}</span></button>
+      <button class="tv-btn" data-action="noop"><h3>💎 Diamantes</h3><p>Valor: $10.000</p><span class="tag tag-gold">Obtenidos: ${save.stats.diamonds}</span></button>
+    `;
+  }
+
+  function renderMissions() {
+    const grid = $('missions-grid');
+    grid.innerHTML = MISSIONS.map(m => {
+      const done = m.check(save);
+      const claimed = save.claimedMissions.includes(m.id);
+      return `<button class="tv-btn" data-action="claim-mission" data-id="${m.id}">
+        <h3>${claimed ? '✅ ' : done ? '🎁 ' : '📜 '}${m.title}</h3>
+        <p>${m.desc}</p>
+        <span class="tag ${claimed ? 'tag-ok' : done ? 'tag-gold' : 'tag-boss'}">${claimed ? 'RECLAMADA' : done ? 'PULSA OK: +' + formatMoney(m.reward) : 'EN PROGRESO'}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function renderAchievements() {
+    const grid = $('ach-grid');
+    grid.innerHTML = ACHIEVEMENTS.map(a => {
+      const ok = a.check(save);
+      return `<button class="tv-btn" data-action="noop" style="opacity:${ok ? 1 : 0.5};">
+        <h3>${ok ? '🏆 ' : '🔒 '}${a.name}</h3>
+        <p>${a.desc}</p>
+        <span class="tag ${ok ? 'tag-ok' : 'tag-gold'}">${ok ? 'DESBLOQUEADO' : 'BLOQUEADO'}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function renderSettings() {
+    const fsActive = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const grid = $('settings-grid');
+    grid.innerHTML = `
+      <button class="tv-btn" data-action="toggle-fullscreen"><h3>🖥️ Pantalla Completa</h3><p>${fsActive ? 'ACTIVA (Pulsa OK para salir)' : 'Pulsa OK para activar en TCL TV'}</p></button>
+      <button class="tv-btn" data-action="toggle-mute"><h3>🔇 Silenciar Audio</h3><p>${save.audio.muted ? 'ACTIVADO (Sin sonido)' : 'DESACTIVADO (Con sonido)'}</p></button>
+      <button class="tv-btn" data-action="vol-music"><h3>🎵 Volumen Música</h3><p>${Math.round(save.audio.musicVol * 100)}%</p></button>
+      <button class="tv-btn" data-action="vol-sfx"><h3>🔊 Volumen Efectos</h3><p>${Math.round(save.audio.sfxVol * 100)}%</p></button>
+      <button class="tv-btn" data-action="open-tutorial"><h3>📺 Tutorial Control TV</h3><p>Botones del control remoto</p></button>
+      <button class="tv-btn" data-action="replay-intro"><h3>🎬 Cinemática Inicial</h3><p>Ver la historia de nuevo</p></button>
+      <button class="tv-btn" data-action="confirm-reset" style="border-color:#ef4444;"><h3>🗑️ Borrar Partida</h3><p>Pulsa 2 veces OK para confirmar</p></button>
+    `;
+  }
+
+  let resetArmed = false;
+  function performAction(btn) {
+    if (!btn) return;
+    const act = btn.dataset.action;
+    AudioSys.init();
+
+    if (act === 'play') {
+      if (!save.seenIntro) { startCine('intro'); } else { startLevel(0); }
+    } else if (act === 'continue') {
+      startLevel(Math.max(0, Math.min(LEVELS.length - 1, save.maxLevel - 1)));
+    } else if (act === 'open-levels') setScreen('levels', true);
+    else if (act === 'open-chars') setScreen('chars', true);
+    else if (act === 'open-shop') setScreen('shop', true);
+    else if (act === 'open-powers') setScreen('powers', true);
+    else if (act === 'open-collection') setScreen('collection', true);
+    else if (act === 'open-missions') setScreen('missions', true);
+    else if (act === 'open-achievements') setScreen('achievements', true);
+    else if (act === 'open-settings') { resetArmed = false; setScreen('settings', true); }
+    else if (act === 'open-tutorial') setScreen('tutorial', true);
+    else if (act === 'back') handleBackKey();
+    else if (act === 'resume') setScreen('playing');
+    else if (act === 'restart-level') startLevel(currentLevelIdx);
+    else if (act === 'quit-menu') { persistSave(); setScreen('menu'); }
+    else if (act === 'replay-intro') startCine('intro');
+    else if (act === 'start-level') {
+      const idx = Number(btn.dataset.idx);
+      if (LEVELS[idx].id > save.maxLevel) { AudioSys.sfx('error'); showToast('Nivel bloqueado'); return; }
+      startLevel(idx);
+    } else if (act === 'buy-char') {
+      const ch = CHARACTERS.find(c => c.id === btn.dataset.id);
+      if (!ch) return;
+      if (save.unlockedChars.includes(ch.id)) {
+        save.selectedChar = ch.id; persistSave(); AudioSys.sfx('select'); showToast('Equipado: ' + ch.name); renderChars(); refreshFocusables();
+      } else if (save.money >= ch.price) {
+        save.money -= ch.price; save.unlockedChars.push(ch.id); save.selectedChar = ch.id;
+        persistSave(); AudioSys.sfx('buy'); showToast('¡Comprado ' + ch.name + '!'); renderChars(); refreshFocusables();
+      } else { AudioSys.sfx('error'); showToast('Necesitas ' + formatMoney(ch.price)); }
+    } else if (act === 'buy-power') {
+      const p = POWERS.find(x => x.id === btn.dataset.id);
+      if (!p) return;
+      if (save.money >= p.price) {
+        save.money -= p.price;
+        save.powersOwned[p.id] = (save.powersOwned[p.id] || 0) + 1;
+        save.equippedPower = p.id;
+        shopAnim.cheer = 1.6;
+        persistSave(); AudioSys.sfx('buy'); showToast('¡Compraste ' + p.name + '!'); renderShop(); refreshFocusables();
+      } else { AudioSys.sfx('error'); showToast('Dinero insuficiente'); }
+    } else if (act === 'equip-power') {
+      const pid = btn.dataset.id;
+      if ((save.powersOwned[pid] || 0) <= 0) { AudioSys.sfx('error'); showToast('Sin cargas. Cómpralo en la Tienda'); return; }
+      save.equippedPower = pid; persistSave(); AudioSys.sfx('select'); showToast('Poder equipado'); renderPowers(); refreshFocusables();
+    } else if (act === 'claim-mission') {
+      const m = MISSIONS.find(x => x.id === btn.dataset.id);
+      if (!m) return;
+      if (save.claimedMissions.includes(m.id)) { showToast('Ya reclamada'); return; }
+      if (!m.check(save)) { AudioSys.sfx('error'); showToast('Misión aún no completada'); return; }
+      save.claimedMissions.push(m.id); save.money += m.reward; persistSave(); AudioSys.sfx('diamond');
+      showToast('+' + formatMoney(m.reward)); renderMissions(); refreshFocusables();
+    } else if (act === 'toggle-mute') {
+      save.audio.muted = !save.audio.muted; persistSave(); renderSettings(); refreshFocusables();
+    } else if (act === 'vol-music') {
+      save.audio.musicVol = save.audio.musicVol >= 0.9 ? 0 : Math.min(1, +(save.audio.musicVol + 0.2).toFixed(1));
+      persistSave(); renderSettings(); refreshFocusables();
+    } else if (act === 'vol-sfx') {
+      save.audio.sfxVol = save.audio.sfxVol >= 0.9 ? 0 : Math.min(1, +(save.audio.sfxVol + 0.2).toFixed(1));
+      persistSave(); renderSettings(); refreshFocusables();
+    } else if (act === 'toggle-fullscreen') {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) Promise.resolve(req.call(el)).catch(() => showToast('Pantalla completa adaptada al área disponible'));
+        else showToast('Pantalla completa adaptada al área disponible');
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+      }
+      setTimeout(() => { renderSettings(); refreshFocusables(); }, 250);
+    } else if (act === 'confirm-reset') {
+      if (!resetArmed) { resetArmed = true; showToast('Pulsa OK otra vez para borrar todo'); AudioSys.sfx('error'); }
+      else {
+        localStorage.removeItem(SAVE_KEY_V1); localStorage.removeItem(SAVE_KEY_V2);
+        save = defaultSave(); resetArmed = false; persistSave(); showToast('Partida borrada'); setScreen('menu');
+      }
+    } else if (act === 'next-level') {
+      startLevel(Math.min(LEVELS.length - 1, currentLevelIdx + 1));
+    }
+  }
+
+  /* =========================================================================
+     7. CINEMATICS
+  ========================================================================= */
+  function startCine(mode) {
+    cine = { mode, list: mode === 'ending' ? ENDING_SCENES : INTRO_SCENES, step: 0, timer: 0 };
+    setScreen(mode);
+    updateCineText();
+  }
+  function updateCineText() {
+    const s = cine.list[cine.step] || cine.list[cine.list.length - 1];
+    $('cine-speaker').textContent = s.speaker;
+    $('cine-text').textContent = s.text;
+  }
+
+  /* =========================================================================
+     8. GAMEPLAY ENGINE
+  ========================================================================= */
+  function startLevel(idx) {
+    currentLevelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+    const lv = LEVELS[currentLevelIdx];
+    const ch = CHARACTERS.find(c => c.id === save.selectedChar) || CHARACTERS[0];
+
+    let maxLives = 3;
+    if (ch.id === 'tri') maxLives++;
+    if (save.rescuedFriends.includes('rayo')) maxLives++;
+
+    let shieldHits = 0;
+    if (save.rescuedFriends.includes('escudi')) shieldHits++;
+    if (ch.id === 'cyber' || ch.id === 'legend') shieldHits++;
+
+    G = {
+      level: lv,
+      char: ch,
+      dist: 0,
+      speed: lv.speed * (ch.speed + (save.rescuedFriends.includes('rayo') ? 0.06 : 0)),
+      frame: 0,
+      lives: maxLives,
+      maxLives,
+      tookDamage: false,
+      moneyRun: 0,
+      player: { x: 220, y: GROUND_Y, vy: 0, onGround: true, jumpsLeft: (ch.style === 'ptero' || ch.style === 'legend') ? 2 : 1, ducking: false, invuln: 0 },
+      activePower: null,
+      shieldHits,
+      obstacles: [],
+      collectibles: [],
+      projectiles: [],
+      playerAttacks: [],
+      spawnTimer: 1.0,
+      coinTimer: 0.65,
+      rokyTimer: 12,
+      boss: null,
+      bossActive: false,
+      trainBoardTimer: lv.type === 'train' ? 1.5 : 0
+    };
+    particles = [];
+    setScreen('playing');
+    updateHud();
+  }
+
+  function updateHud() {
+    if (!G) return;
+    $('hud-level').textContent = `Niv ${G.level.id}: ${G.level.name}`;
+    $('hud-lives').textContent = '❤️'.repeat(Math.max(0, G.lives));
+    $('hud-money').textContent = formatMoney(save.money);
+    const pct = Math.min(100, (G.dist / G.level.len) * 100);
+    $('hud-progress').style.width = pct + '%';
+
+    const eq = POWERS.find(p => p.id === save.equippedPower);
+    const cnt = eq ? (save.powersOwned[eq.id] || 0) : 0;
+    $('hud-power').textContent = eq ? `${eq.icon} ${eq.name} (${cnt})` : 'Poder: -';
+
+    const sh = $('hud-shield');
+    sh.style.display = G.shieldHits > 0 ? 'inline-flex' : 'none';
+    sh.textContent = '🛡️ x' + G.shieldHits;
+
+    const bw = $('boss-bar-wrap');
+    if (G.bossActive && G.boss) {
+      bw.classList.add('active');
+      $('boss-name').textContent = `${G.level.bossName} (${G.boss.hp}/${G.boss.maxHp})`;
+      $('boss-fill').style.width = `${(G.boss.hp / G.boss.maxHp) * 100}%`;
+    } else bw.classList.remove('active');
+
+    $('hud-mission').textContent = G.level.type === 'train'
+      ? '🚂 Tren automático: Salta y agáchate'
+      : G.bossActive ? '⚔️ Pulsa OK / ENTER para ATACAR al jefe' : 'Meta: Avanza hasta el final';
+  }
+
+  function triggerPower() {
+    if (!G || !save.equippedPower) return;
+    const pid = save.equippedPower;
+    if ((save.powersOwned[pid] || 0) <= 0) {
+      showToast('Sin cargas de ese poder'); AudioSys.sfx('error'); return;
+    }
+    const p = POWERS.find(x => x.id === pid);
+    if (!p) return;
+    save.powersOwned[pid]--;
+    save.stats.powersUsed++;
+    persistSave();
+    AudioSys.sfx('buy');
+    if (pid === 'heal') { G.lives = Math.min(G.maxLives + 1, G.lives + 1); showToast('❤️ +1 Vida recuperada'); }
+    else if (pid === 'shield') { G.shieldHits += 1; showToast('🛡️ Escudo activado'); }
+    else { G.activePower = { id: pid, time: p.dur }; showToast(`${p.icon} ${p.name} activado`); }
+    updateHud();
+  }
+
+  function attackBoss() {
+    if (!G || !G.boss || !G.bossActive) return;
+    const dmg = save.rescuedFriends.includes('furia') ? 2 : 1;
+    G.playerAttacks.push({ x: G.player.x + 36, y: G.player.y - 42, vx: 940, r: 16, dmg });
+    AudioSys.sfx('attack');
+  }
+
+  function hurtPlayer() {
+    if (!G || G.player.invuln > 0) return;
+    if (G.shieldHits > 0) {
+      G.shieldHits--;
+      G.player.invuln = 1.0;
+      spawnParticles(G.player.x, G.player.y - 40, '#38bdf8', 16, 200);
+      AudioSys.sfx('hit');
+      showToast('🛡️ Escudo bloqueó el golpe');
+      return;
+    }
+    G.lives--;
+    G.tookDamage = true;
+    G.player.invuln = 1.25;
+    spawnParticles(G.player.x, G.player.y - 40, '#ef4444', 18, 220);
+    AudioSys.sfx('hit');
+    if (G.lives <= 0) finishLevel(false);
+  }
+
+  function finishLevel(won) {
+    if (won) {
+      if (G.level.id >= save.maxLevel && G.level.id < LEVELS.length) save.maxLevel = G.level.id + 1;
+      if (!G.tookDamage) save.stats.noDamage++;
+      if (G.level.type === 'train') save.stats.trains++;
+      const bonus = G.level.id * 120;
+      save.money += bonus;
+      persistSave();
+      AudioSys.sfx('win');
+
+      if (G.level.id === 39 && G.level.rescueEnding) {
+        save.finishedGame = true;
+        persistSave();
+        startCine('ending');
+        return;
+      }
+
+      $('result-title').textContent = `🎉 ¡NIVEL ${G.level.id} COMPLETADO!`;
+      $('result-sub').textContent = G.level.name;
+      $('result-desc').textContent = `Ganaste ${formatMoney(G.moneyRun)} en tesoros + ${formatMoney(bonus)} de bonificación.`;
+      $('result-buttons').innerHTML = `
+        <button class="tv-btn" data-action="next-level"><h3>▶️ SIGUIENTE NIVEL</h3><p>Ir al nivel ${Math.min(39, G.level.id + 1)}</p></button>
+        <button class="tv-btn" data-action="open-shop"><h3>🏪 TIENDA</h3><p>Comprar poderes</p></button>
+        <button class="tv-btn" data-action="quit-menu"><h3>🏠 MENÚ</h3><p>Guardar y salir</p></button>
+      `;
+    } else {
+      AudioSys.sfx('boom');
+      $('result-title').textContent = '💥 ¡OH NO! FUISTE DERROTADO';
+      $('result-sub').textContent = `Nivel ${G.level.id}: ${G.level.name}`;
+      $('result-desc').textContent = `Conservas todo el dinero ganado (${formatMoney(G.moneyRun)}). ¡Inténtalo de nuevo!`;
+      $('result-buttons').innerHTML = `
+        <button class="tv-btn" data-action="restart-level"><h3>🔄 REINTENTAR</h3><p>Jugar este nivel otra vez</p></button>
+        <button class="tv-btn" data-action="open-shop"><h3>🏪 TIENDA</h3><p>Equiparte mejor</p></button>
+        <button class="tv-btn" data-action="quit-menu"><h3>🏠 MENÚ</h3><p>Volver al menú</p></button>
+      `;
+    }
+    setScreen('result');
+  }
+
+  function handleBossDefeated() {
+    save.stats.bosses++;
+    if (G.level.rescueFriend && !save.rescuedFriends.includes(G.level.rescueFriend)) {
+      save.rescuedFriends.push(G.level.rescueFriend);
+      const fr = FRIENDS.find(f => f.id === G.level.rescueFriend);
+      showToast(`🎉 ¡Rescataste a ${fr ? fr.name : 'tu amigo'}!`);
+    }
+    persistSave();
+    G.bossActive = false;
+    G.boss = null;
+    finishLevel(true);
+  }
+
+  function updateGame(dt) {
+    if (!G) return;
+    G.frame += dt;
+    const p = G.player;
+
+    if (G.trainBoardTimer > 0) {
+      G.trainBoardTimer -= dt;
+      p.y = GROUND_Y - Math.sin((G.trainBoardTimer / 1.5) * Math.PI) * 65;
+      updateHud();
+      return;
+    }
+
+    if (G.activePower) {
+      G.activePower.time -= dt;
+      if (G.activePower.time <= 0) G.activePower = null;
+    }
+    if (p.invuln > 0) p.invuln -= dt;
+
+    // Roky friend helper
+    if (save.rescuedFriends.includes('roky') && G.obstacles.length > 0) {
+      G.rokyTimer -= dt;
+      if (G.rokyTimer <= 0) {
+        G.rokyTimer = 12;
+        const o = G.obstacles.shift();
+        if (o) { spawnParticles(o.x, o.y - 30, '#fbbf24', 12, 180); AudioSys.sfx('boom'); }
+      }
+    }
+
+    const spdMult = (G.activePower && G.activePower.id === 'speed') ? 1.45 : 1;
+    const moveSpd = G.speed * spdMult;
+    if (!G.bossActive) G.dist += moveSpd * dt;
+
+    // Physics
+    p.vy += 2050 * dt;
+    p.y += p.vy * dt;
+    if (p.y >= GROUND_Y) {
+      p.y = GROUND_Y;
+      p.vy = 0;
+      p.onGround = true;
+      p.jumpsLeft = (G.char.style === 'ptero' || G.char.style === 'legend') ? 2 : 1;
+    }
+
+    // Trigger Boss or Win
+    if (G.dist >= G.level.len && !G.bossActive) {
+      if (G.level.type === 'boss' || G.level.type === 'final') {
+        G.bossActive = true;
+        G.boss = { x: W - 210, y: GROUND_Y, hp: G.level.bossHp, maxHp: G.level.bossHp, timer: 1.4, hitFlash: 0 };
+        showToast('👹 ¡JEFE! Pulsa OK / ENTER para atacar');
+      } else {
+        finishLevel(true);
+        return;
+      }
+    }
+
+    // Spawn Collectibles (5, 10, 20, 50, 500, 2000, 10000)
+    G.coinTimer -= dt;
+    if (G.coinTimer <= 0) {
+      G.coinTimer = 0.65 + Math.random() * 0.55;
+      const r = Math.random() * (save.rescuedFriends.includes('brilli') ? 0.85 : 1);
+      let kind = 'c5', val = 5, col = '#facc15', rad = 13;
+      if (r < 0.012) { kind = 'dia'; val = 10000; col = '#38bdf8'; rad = 20; }
+      else if (r < 0.04) { kind = 'gold'; val = 2000; col = '#fde047'; rad = 18; }
+      else if (r < 0.085) { kind = 'hgold'; val = 500; col = '#fbbf24'; rad = 16; }
+      else if (r < 0.16) { kind = 'c50'; val = 50; col = '#c084fc'; rad = 15; }
+      else if (r < 0.34) { kind = 'c20'; val = 20; col = '#fb923c'; rad = 14; }
+      else if (r < 0.62) { kind = 'c10'; val = 10; col = '#f59e0b'; rad = 13; }
+      G.collectibles.push({ x: W + 40, y: GROUND_Y - (45 + Math.random() * 140), kind, val, col, rad });
+    }
+
+    // Spawn Obstacles
+    if (!G.bossActive) {
+      G.spawnTimer -= dt;
+      if (G.spawnTimer <= 0) {
+        const pool = BIOME_OBSTACLES[G.level.theme] || BIOME_OBSTACLES.forest;
+        const type = pool[Math.floor(Math.random() * pool.length)];
+        const isHigh = (type === 'bird' || type === 'signal' || type === 'tunnel');
+        G.obstacles.push({
+          x: W + 60,
+          y: isHigh ? GROUND_Y - 78 : GROUND_Y,
+          baseY: isHigh ? GROUND_Y - 78 : GROUND_Y,
+          w: (type === 'tunnel' || type === 'enemy_train' || type === 'broken_bridge') ? 110 : (type === 'vehicle' ? 86 : 54),
+          h: type === 'tunnel' ? 54 : (type === 'fallen_tree' ? 40 : (type === 'spikes' ? 32 : 56)),
+          type,
+          phase: Math.random() * Math.PI * 2
+        });
+        G.spawnTimer = Math.max(0.85, 1.85 - G.level.id * 0.02) + Math.random() * 0.5;
+      }
+    }
+
+    // Update Collectibles
+    const magnetOn = G.activePower && G.activePower.id === 'magnet';
+    const px = p.x, py = p.y - (p.ducking ? 26 : 42);
+    for (let i = G.collectibles.length - 1; i >= 0; i--) {
+      const c = G.collectibles[i];
+      c.x -= moveSpd * dt;
+      if (magnetOn && Math.hypot(px - c.x, py - c.y) < 320) {
+        c.x += (px - c.x) * 8 * dt;
+        c.y += (py - c.y) * 8 * dt;
+      }
+      if (Math.hypot(px - c.x, py - c.y) < c.rad + 32) {
+        let mult = 1;
+        if (G.activePower && G.activePower.id === 'double') mult *= 2;
+        if (G.activePower && G.activePower.id === 'multi') mult *= 3;
+        if (G.char.id === 'pyro') mult *= 1.25;
+        if (G.char.id === 'legend') mult *= 1.5;
+        if (save.rescuedFriends.includes('moni')) mult *= 1.2;
+        const gained = Math.round(c.val * mult);
+        save.money += gained;
+        G.moneyRun += gained;
+        if (c.kind === 'dia') { save.stats.diamonds++; AudioSys.sfx('diamond'); showToast('💎 ¡DIAMANTE! +' + formatMoney(gained)); }
+        else if (c.kind === 'gold' || c.kind === 'hgold') { save.stats.gold++; AudioSys.sfx('diamond'); showToast('🥇 ¡ORO! +' + formatMoney(gained)); }
+        else { save.stats.coins++; AudioSys.sfx('coin'); }
+        spawnParticles(c.x, c.y, c.col, 8, 120);
+        G.collectibles.splice(i, 1);
+        continue;
+      }
+      if (c.x < -60) G.collectibles.splice(i, 1);
+    }
+
+    // Update Obstacles
+    const invulnPower = G.activePower && (G.activePower.id === 'speed' || G.activePower.id === 'protect' || G.activePower.id === 'destroy');
+    for (let i = G.obstacles.length - 1; i >= 0; i--) {
+      const o = G.obstacles[i];
+      o.x -= (o.type === 'vehicle' || o.type === 'enemy_train' || o.type === 'barrel' ? moveSpd * 1.22 : moveSpd) * dt;
+      if (o.type === 'moving' || o.type === 'bird') { o.phase += dt * 4.5; o.y = o.baseY - Math.abs(Math.sin(o.phase)) * 42; }
+      else if (o.type === 'door') { o.phase += dt * 3; o.h = Math.sin(o.phase) > 0.25 ? 24 : 74; }
+
+      const ox = o.x - o.w * 0.5, oy = o.y - o.h;
+      const hit = (px + 22 > ox && px - 22 < ox + o.w && py + 24 > oy && py - 24 < o.y);
+      if (hit) {
+        if (invulnPower) {
+          spawnParticles(o.x, o.y - o.h / 2, '#facc15', 14, 210);
+          AudioSys.sfx('boom');
+          G.obstacles.splice(i, 1);
+          continue;
+        }
+        hurtPlayer();
+        G.obstacles.splice(i, 1);
+        continue;
+      }
+      if (o.x < -160) G.obstacles.splice(i, 1);
+    }
+
+    // Update Boss & Boss Projectiles
+    if (G.bossActive && G.boss) {
+      if (G.boss.hitFlash > 0) G.boss.hitFlash -= dt;
+      G.boss.timer -= dt;
+      if (G.boss.timer <= 0) {
+        G.boss.timer = Math.max(0.9, 1.8 - G.level.id * 0.015);
+        G.projectiles.push({ x: G.boss.x - 50, y: GROUND_Y - (Math.random() > 0.45 ? 36 : 92), vx: -(460 + G.level.id * 6), r: 16 });
+      }
+    }
+
+    for (let i = G.projectiles.length - 1; i >= 0; i--) {
+      const prj = G.projectiles[i];
+      prj.x += prj.vx * dt;
+      if (Math.hypot(px - prj.x, py - prj.y) < prj.r + 24) {
+        hurtPlayer();
+        G.projectiles.splice(i, 1);
+        continue;
+      }
+      if (prj.x < -40) G.projectiles.splice(i, 1);
+    }
+
+    // Player Boss Attack Projectiles (OK / Enter)
+    for (let i = G.playerAttacks.length - 1; i >= 0; i--) {
+      const atk = G.playerAttacks[i];
+      atk.x += atk.vx * dt;
+      if (G.bossActive && G.boss && atk.x >= G.boss.x - 65) {
+        G.boss.hp = Math.max(0, G.boss.hp - atk.dmg);
+        G.boss.hitFlash = 0.22;
+        spawnParticles(G.boss.x - 20, G.boss.y - 90, '#ffd700', 16, 260);
+        AudioSys.sfx('boom');
+        G.playerAttacks.splice(i, 1);
+        if (G.boss.hp <= 0) handleBossDefeated();
+        continue;
+      }
+      if (atk.x > W + 60) G.playerAttacks.splice(i, 1);
+    }
+
+    updateHud();
+  }
+
+  /* =========================================================================
+     9. RENDERING (Main Canvas + Animated Shop Stage)
+  ========================================================================= */
+  function drawDino(c, x, y, color, accent, frame, duck, style) {
+    c.save();
+    c.translate(x, y);
+    if (style === 'legend') {
+      c.shadowColor = '#ffd700';
+      c.shadowBlur = 18;
+    }
+    const bob = Math.abs(Math.sin(frame * 14)) * 5;
+    c.fillStyle = color;
+    if (duck) {
+      c.beginPath();
+      c.roundRect(-28, -32, 62, 26, 12);
+      c.fill();
+      c.fillStyle = '#fff';
+      c.beginPath(); c.arc(20, -22, 4, 0, Math.PI * 2); c.fill();
+    } else {
+      // Tail
+      c.beginPath(); c.moveTo(-22, -30 - bob); c.lineTo(-48, -22 - bob); c.lineTo(-22, -14 - bob); c.fill();
+      // Body
+      c.beginPath(); c.roundRect(-24, -58 - bob, 42, 44, 14); c.fill();
+      // Head
+      c.beginPath(); c.roundRect(-4, -84 - bob, 44, 34, 12); c.fill();
+      // Legs
+      const legA = Math.sin(frame * 16) * 8;
+      c.fillStyle = accent;
+      c.fillRect(-16 + legA, -16, 12, 16);
+      c.fillRect(4 - legA, -16, 12, 16);
+      // Eye
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(26, -70 - bob, 5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#0f172a'; c.beginPath(); c.arc(28, -70 - bob, 2.5, 0, Math.PI * 2); c.fill();
+      if (style === 'ptero' || style === 'legend') {
+        c.fillStyle = accent;
+        c.beginPath(); c.moveTo(-10, -52 - bob); c.lineTo(-34, -76 - bob + Math.sin(frame * 16) * 10); c.lineTo(2, -40 - bob); c.fill();
+      }
+    }
+    c.restore();
+  }
+
+  function renderMain() {
+    ctx.save();
+    ctx.scale(canvas.width / W, canvas.height / H);
+
+    if (appState === 'intro' || appState === 'ending') {
+      const s = cine.list[cine.step] || cine.list[0];
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, s.bg[0]); grad.addColorStop(1, s.bg[1]);
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#14532d'; ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+      const t = performance.now() / 1000;
+      drawDino(ctx, 260 + Math.sin(t) * 18, GROUND_Y, '#22c55e', '#15803d', t, false, 'trex');
+      drawDino(ctx, s.mode === 'reunion' ? 360 : 880, GROUND_Y, '#f472b6', '#be185d', t, false, 'trex');
+      drawDino(ctx, s.mode === 'reunion' ? 450 : 960, GROUND_Y, '#38bdf8', '#0284c7', t, false, 'raptor');
+      if (s.mode === 'kidnap') {
+        ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.roundRect(780, 220 + Math.sin(t * 2) * 15, 220, 90, 30); ctx.fill();
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(820, 250 + Math.sin(t * 2) * 15, 140, 20);
+      }
+      ctx.restore();
+      return;
+    }
+
+    const lv = G ? G.level : LEVELS[0];
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, lv.sky[0]); grad.addColorStop(1, lv.sky[1]);
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+    // Parallax Mountains
+    const dist = G ? G.dist : performance.now() * 0.06;
+    ctx.fillStyle = lv.mtn;
+    for (let i = -1; i < 6; i++) {
+      const mx = i * 320 - ((dist * 0.25) % 320);
+      ctx.beginPath(); ctx.moveTo(mx, GROUND_Y); ctx.lineTo(mx + 160, 320 + (i % 2) * 40); ctx.lineTo(mx + 340, GROUND_Y); ctx.fill();
+    }
+
+    // Ground / Train track
+    ctx.fillStyle = lv.gnd; ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+    ctx.fillStyle = lv.top; ctx.fillRect(0, GROUND_Y, W, 18);
+    if (lv.type === 'train') {
+      ctx.fillStyle = '#475569';
+      for (let i = -1; i < 20; i++) {
+        ctx.fillRect(i * 80 - ((dist * 0.9) % 80), GROUND_Y + 28, 48, 10);
+      }
+    }
+
+    if (G) {
+      // Collectibles
+      G.collectibles.forEach(c => {
+        ctx.fillStyle = c.col;
+        ctx.beginPath(); ctx.arc(c.x, c.y, c.rad, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      });
+
+      // Obstacles
+      G.obstacles.forEach(o => {
+        ctx.fillStyle = (o.type === 'spikes' || o.type === 'enemy_train') ? '#ef4444'
+                      : (o.type === 'bird' ? '#a855f7'
+                      : (o.type === 'vehicle' ? '#f97316'
+                      : (o.type === 'chest' ? '#eab308' : '#334155')));
+        ctx.beginPath();
+        ctx.roundRect(o.x - o.w / 2, o.y - o.h, o.w, o.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2; ctx.stroke();
+      });
+
+      // Boss
+      if (G.bossActive && G.boss) {
+        ctx.fillStyle = G.boss.hitFlash > 0 ? '#ffffff' : '#7f1d1d';
+        ctx.beginPath(); ctx.roundRect(G.boss.x - 75, G.boss.y - 190, 150, 190, 22); ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(G.boss.x - 32, G.boss.y - 140, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(G.boss.x - 36, G.boss.y - 140, 6, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Projectiles
+      G.projectiles.forEach(prj => {
+        ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(prj.x, prj.y, prj.r, 0, Math.PI * 2); ctx.fill();
+      });
+      G.playerAttacks.forEach(atk => {
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(atk.x, atk.y, atk.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+      });
+
+      // Player
+      if (!(G.player.invuln > 0 && Math.floor(G.frame * 16) % 2 === 0)) {
+        drawDino(ctx, G.player.x, G.player.y, G.char.color, G.char.accent, G.frame, G.player.ducking, G.char.style);
+      }
+    } else {
+      drawDino(ctx, 260, GROUND_Y, '#22c55e', '#15803d', performance.now() / 1000, false, 'trex');
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function renderShopStage(dt) {
+    if (appState !== 'shop') return;
+    shopAnim.frame += dt;
+    if (shopAnim.x < shopAnim.targetX) shopAnim.x += 180 * dt;
+    if (shopAnim.cheer > 0) shopAnim.cheer -= dt;
+
+    const w = shopCanvas.width, h = shopCanvas.height;
+    sctx.clearRect(0, 0, w, h);
+    sctx.fillStyle = '#1e293b'; sctx.fillRect(0, 0, w, h);
+    sctx.fillStyle = '#334155'; sctx.fillRect(0, h * 0.78, w, h * 0.22);
+    // Counter
+    sctx.fillStyle = '#b45309'; sctx.fillRect(w * 0.58, h * 0.48, w * 0.28, h * 0.3);
+    sctx.fillStyle = '#ffd700'; sctx.font = `bold ${Math.max(14, Math.floor(h * 0.12))}px sans-serif`;
+    sctx.fillText('TIENDA DE PODERES', w * 0.56, h * 0.38);
+    const ch = CHARACTERS.find(c => c.id === save.selectedChar) || CHARACTERS[0];
+    const jumpY = shopAnim.cheer > 0 ? Math.abs(Math.sin(shopAnim.frame * 14)) * 22 : 0;
+    sctx.save();
+    sctx.translate(shopAnim.x * (w / 900), h * 0.78 - jumpY);
+    sctx.scale(h / 180, h / 180);
+    drawDino(sctx, 0, 0, ch.color, ch.accent, shopAnim.frame, false, ch.style);
+    sctx.restore();
+  }
+
+  /* =========================================================================
+     10. TCL ANDROID TV REMOTE KEY HANDLER
+  ========================================================================= */
+  window.addEventListener('keydown', (e) => {
+    const k = e.key;
+    const kc = e.keyCode || e.which;
+    const isUp = (k === 'ArrowUp' || kc === 38);
+    const isDown = (k === 'ArrowDown' || kc === 40);
+    const isLeft = (k === 'ArrowLeft' || kc === 37);
+    const isRight = (k === 'ArrowRight' || kc === 39);
+    const isOk = (k === 'Enter' || k === ' ' || k === 'Select' || k === 'DPadCenter' || k === 'NumpadEnter' || kc === 13 || kc === 23 || kc === 66);
+    const isBack = (k === 'Escape' || k === 'Backspace' || k === 'BrowserBack' || k === 'GoBack' || k === 'XF86Back' || kc === 4 || kc === 8 || kc === 27 || kc === 461 || kc === 10009);
+    const isPower = (k === 'p' || k === 'P' || k === 'e' || k === 'E' || k === 'Shift' || k === 'ColorF0Red' || k === 'MediaPlayPause');
+
+    if (isUp || isDown || isLeft || isRight || isOk || isBack || isPower) e.preventDefault();
+    AudioSys.init();
+
+    if (isBack) { handleBackKey(); return; }
+
+    if (appState === 'intro' || appState === 'ending') {
+      if (isOk) {
+        cine.step++;
+        AudioSys.sfx('select');
+        if (cine.step >= cine.list.length) {
+          if (appState === 'intro') { save.seenIntro = true; persistSave(); }
+          setScreen('menu');
+        } else updateCineText();
+      }
+      return;
+    }
+
+    if (appState === 'playing' && G) {
+      if (isUp) {
+        const now = performance.now();
+        if (now - lastUpTapTime < 260) triggerPower();
+        lastUpTapTime = now;
+        if (G.player.jumpsLeft > 0) {
+          const boost = (G.activePower && G.activePower.id === 'superjump') ? 1.25 : 1;
+          G.player.vy = -810 * G.char.jump * boost;
+          G.player.onGround = false;
+          G.player.jumpsLeft--;
+          G.player.ducking = false;
+          AudioSys.sfx('jump');
+        }
+      } else if (isDown) {
+        G.player.ducking = true;
+        if (!G.player.onGround) G.player.vy += 420;
+        AudioSys.sfx('duck');
+      } else if (isLeft) {
+        G.player.x = Math.max(110, G.player.x - 45);
+      } else if (isRight) {
+        G.player.x = Math.min(480, G.player.x + 45);
+      } else if (isOk) {
+        // CRITICAL: OK ALWAYS attacks the boss and NEVER wastes a power
+        if (G.bossActive && G.boss && G.boss.hp > 0) attackBoss();
+        else showToast('Pulsa P / SHIFT / ROJO para usar un poder');
+      } else if (isPower) {
+        triggerPower();
+      }
+      return;
+    }
+
+    if (focusEls.length === 0) return;
+    if (isRight || isDown) { focusIndex = (focusIndex + 1) % focusEls.length; updateFocusVisual(); AudioSys.sfx('move'); }
+    else if (isLeft || isUp) { focusIndex = (focusIndex - 1 + focusEls.length) % focusEls.length; updateFocusVisual(); AudioSys.sfx('move'); }
+    else if (isOk) performAction(focusEls[focusIndex]);
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (G && (e.key === 'ArrowDown' || e.keyCode === 40)) G.player.ducking = false;
+  });
+
+  // Mouse/tap support as convenience fallback
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.tv-btn');
+    if (btn && btn.closest('.screen.active')) {
+      const idx = focusEls.indexOf(btn);
+      if (idx >= 0) { focusIndex = idx; updateFocusVisual(); }
+      performAction(btn);
+    }
+  });
+
+  /* =========================================================================
+     11. MAIN LOOP (requestAnimationFrame + Auto-pause when hidden)
+  ========================================================================= */
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    if (!document.hidden) {
+      if (appState === 'playing') updateGame(dt);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      renderMain();
+      renderShopStage(dt);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  updateMoneyBadges();
+  refreshFocusables();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
